@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto C-2026: Misión Carbono</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap');
+        
+        body {
+            background-color: #050505;
+            color: #00ff41;
+            font-family: 'Share Tech Mono', monospace;
+            overflow-x: hidden;
+        }
+
+        .orbitron { font-family: 'Orbitron', sans-serif; }
+        
+        .scanline {
+            width: 100%;
+            height: 2px;
+            background: rgba(0, 255, 65, 0.1);
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+            pointer-events: none;
+            animation: scan 4s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        .glow { text-shadow: 0 0 10px #00ff41; }
+
+        .terminal-box {
+            border: 1px solid #00ff41;
+            box-shadow: inset 0 0 15px rgba(0, 255, 65, 0.2);
+            background: rgba(0, 20, 0, 0.9);
+        }
+
+        .progress-bar { transition: width 0.5s ease-in-out; }
+
+        .certificate-bg {
+            background: radial-gradient(circle, #1a1a1a 0%, #000 100%);
+            border: 4px double #00ff41;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex flex-col items-center min-h-screen">
+    <div class="scanline"></div>
+
+    <!-- HUD -->
+    <div id="hud" class="w-full max-w-4xl flex flex-col md:flex-row justify-between items-center mb-6 terminal-box p-4 rounded">
+        <div class="text-center md:text-left">
+            <h1 class="orbitron text-2xl font-bold glow">PROYECTO C-2026</h1>
+            <p class="text-[10px] uppercase tracking-widest text-green-500 opacity-80">Autor: Andrés Evas</p>
+            <p id="mission-status" class="text-xs uppercase opacity-70 text-blue-400 mt-1">Estado: Misión en Curso</p>
+        </div>
+        <div class="flex gap-8 mt-4 md:mt-0">
+            <div class="text-center">
+                <span class="block text-xs uppercase">Energía</span>
+                <span id="energy-points" class="text-xl font-bold glow text-yellow-400">0</span>
+            </div>
+            <div class="text-center">
+                <span class="block text-xs uppercase">Nodo</span>
+                <span id="current-node-display" class="text-xl font-bold">1/4</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Console -->
+    <div id="main-container" class="w-full max-w-4xl terminal-box p-6 rounded-lg min-h-[500px] flex flex-col justify-between">
+        <div id="game-output" class="space-y-4 overflow-y-auto max-h-[400px] mb-4 pr-2 text-sm md:text-base">
+            <!-- Game logs -->
+        </div>
+
+        <div id="input-container" class="mt-auto border-t border-green-900 pt-4 flex gap-2">
+            <span class="text-green-500 font-bold hidden md:inline">USER@EXPLORADOR:~$</span>
+            <input type="text" id="user-input" class="bg-transparent border-none outline-none flex-grow text-green-400 focus:ring-0" autofocus autocomplete="off" placeholder="Escribe tu respuesta aquí...">
+        </div>
+    </div>
+
+    <!-- Nodes Status -->
+    <div id="status-bar" class="w-full max-w-4xl mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div id="node-1-ui" class="terminal-box p-2 text-center text-xs opacity-100">
+            NODO 1: ADN CARBONO
+            <div class="w-full bg-gray-900 h-2 mt-1 rounded">
+                <div id="bar-1" class="bg-green-500 h-full progress-bar" style="width: 0%"></div>
+            </div>
+        </div>
+        <div id="node-2-ui" class="terminal-box p-2 text-center text-xs opacity-50">
+            NODO 2: LAS CARAS
+            <div class="w-full bg-gray-900 h-2 mt-1 rounded">
+                <div id="bar-2" class="bg-green-500 h-full progress-bar" style="width: 0%"></div>
+            </div>
+        </div>
+        <div id="node-3-ui" class="terminal-box p-2 text-center text-xs opacity-50">
+            NODO 3: EL HOMBRE
+            <div class="w-full bg-gray-900 h-2 mt-1 rounded">
+                <div id="bar-3" class="bg-green-500 h-full progress-bar" style="width: 0%"></div>
+            </div>
+        </div>
+        <div id="node-4-ui" class="terminal-box p-2 text-center text-xs opacity-50">
+            NODO 4: MAESTRÍA
+            <div class="w-full bg-gray-900 h-2 mt-1 rounded">
+                <div id="bar-4" class="bg-green-500 h-full progress-bar" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Certificate Modal -->
+    <div id="cert-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-90 p-4">
+        <div class="certificate-bg p-8 max-w-2xl w-full text-center orbitron rounded-lg border-2 border-green-500">
+            <h2 class="text-2xl md:text-3xl font-bold mb-4 glow">CERTIFICADO DE EXPLORADOR</h2>
+            <p class="mb-6 text-sm">Este documento certifica que el usuario ha completado con éxito la simulación de</p>
+            <h3 class="text-3xl md:text-4xl text-green-400 mb-6 glow">PROYECTO C-2026</h3>
+            <div class="border-t border-b border-green-900 py-4 my-6">
+                <p class="text-lg">Energía Acumulada: <span id="final-energy" class="text-yellow-400">0</span> EP</p>
+                <p class="mt-2 text-xs uppercase tracking-widest text-blue-400">Especialista en Química del Carbono</p>
+                <p class="mt-4 text-[10px] opacity-60">Director de Simulación: Andrés Evas</p>
+            </div>
+            <div class="text-left text-xs mb-8 font-sans space-y-1">
+                <p>✓ Configuración Atómica, Valencia y Símbolo</p>
+                <p>✓ Alotropía (Joyas y Lápices) y Propiedades</p>
+                <p>✓ Ciclo del Carbono y Ley de Lavoisier</p>
+                <p>✓ Concatenación y Enlaces Covalentes</p>
+            </div>
+            <button onclick="window.location.reload()" class="bg-green-600 hover:bg-green-500 text-black font-bold py-2 px-6 rounded">REINICIAR MISIÓN</button>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            energy: 0,
+            currentNode: 1,
+            subStep: 0,
+            isGameOver: false
+        };
+
+        const challenges = {
+            1: [
+                { q: "Identificando el elemento: ¿Cuál es el <b>símbolo químico</b> del Carbono?", a: "c", hint: "Es una sola letra mayúscula." },
+                { q: "¿Cuál es la <b>configuración electrónica</b> completa del Carbono (Z=6)?", a: "1s22s22p2", hint: "Usa el principio de Aufbau: 1s, 2s, 2p." },
+                { q: "Identificando valencia: ¿Cuántos <b>electrones</b> tiene en su última capa?", a: "4", hint: "Nivel n=2." },
+                { q: "<b>EVENTO: Tormenta Solar.</b> Los escudos fallan. ¿Por qué el Carbono es <b>tetravalente</b>?", a: ["forma 4 enlaces", "4 enlaces", "cuatro enlaces"], hint: "Piensa en cuántos enlaces puede formar para completar su octeto." }
+            ],
+            2: [
+                { q: "Uso cotidiano: ¿Qué estado alotrópico del carbono se usa para fabricar las <b>minas de los lápices</b>?", a: "grafito", hint: "Es blando y de color gris oscuro." },
+                { q: "Uso de lujo: ¿Qué estado alotrópico es famoso por su uso en <b>joyería</b> debido a su brillo y dureza?", a: "diamante", hint: "Es transparente y muy valioso." },
+                { q: "¿Cuál de estos dos (diamante o grafito) es un excelente <b>conductor</b> de electricidad?", a: "grafito", hint: "Su estructura permite el movimiento de electrones." }
+            ],
+            3: [
+                { q: "Filosofía científica: ¿Qué científico planteó la frase 'Nada se crea, nada se destruye, todo se transforma'?", a: "lavoisier", hint: "Es el padre de la química moderna." },
+                { q: "Ciclo Vital: ¿Cómo se llama el proceso natural por el cual las plantas absorben CO2?", a: "fotosintesis", hint: "Ocurre en los cloroplastos." },
+                { q: "Crisis: ¿Cuál es el gas (CO2) responsable del efecto invernadero?", a: ["dioxido de carbono", "co2"], hint: "Dióxido de..." }
+            ],
+            4: [
+                { q: "RETO FINAL: ¿Cómo se llama la capacidad del carbono para formar <b>cadenas largas</b>?", a: "concatenacion", hint: "Empieza por 'Con-'." },
+                { q: "¿Qué tipo de <b>enlace</b> predomina en los compuestos orgánicos?", a: "covalente", hint: "Comparten pares de electrones." }
+            ]
+        };
+
+        function addLog(msg, type = 'normal') {
+            const div = document.createElement('div');
+            if (type === 'system') div.className = 'text-blue-400 font-bold';
+            else if (type === 'success') div.className = 'text-yellow-400';
+            else if (type === 'error') div.className = 'text-red-400 italic text-sm';
+            else if (type === 'event') div.className = 'bg-red-900 text-white p-2 rounded animate-pulse text-center uppercase text-xs';
+            
+            div.innerHTML = msg;
+            const out = document.getElementById('game-output');
+            out.appendChild(div);
+            out.scrollTop = out.scrollHeight;
+        }
+
+        function updateUI() {
+            document.getElementById('energy-points').innerText = state.energy;
+            document.getElementById('current-node-display').innerText = `${state.currentNode}/4`;
+            
+            for(let i=1; i<=4; i++) {
+                const el = document.getElementById(`node-${i}-ui`);
+                if(i < state.currentNode) el.style.opacity = "1";
+                else if(i === state.currentNode) el.style.opacity = "1";
+                else el.style.opacity = "0.4";
+            }
+            
+            const progress = (state.subStep / challenges[state.currentNode].length) * 100;
+            document.getElementById(`bar-${state.currentNode}`).style.width = `${progress}%`;
+        }
+
+        function finishGame() {
+            state.isGameOver = true;
+            document.getElementById('input-container').classList.add('hidden');
+            document.getElementById('hud').classList.add('opacity-50');
+            document.getElementById('final-energy').innerText = state.energy;
+            setTimeout(() => {
+                document.getElementById('cert-modal').classList.remove('hidden');
+            }, 1000);
+        }
+
+        function checkAnswer(input) {
+            const currentChallenge = challenges[state.currentNode][state.subStep];
+            const cleanInput = input.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            
+            let isCorrect = false;
+            if (Array.isArray(currentChallenge.a)) {
+                isCorrect = currentChallenge.a.some(ans => cleanInput.includes(ans));
+            } else {
+                isCorrect = cleanInput.replace(/\s/g, '') === currentChallenge.a;
+            }
+
+            if (isCorrect) {
+                state.energy += 200;
+                state.subStep++;
+                addLog(">> ¡ACCESO CONCEDIDO! +200 EP.", 'success');
+                
+                if (state.subStep >= challenges[state.currentNode].length) {
+                    addLog(`>> NODO ${state.currentNode} COMPLETADO. SECTOR DESBLOQUEADO.`, 'system');
+                    state.currentNode++;
+                    state.subStep = 0;
+                    if (state.currentNode > 4) {
+                        finishGame();
+                        return;
+                    }
+                }
+                updateUI();
+                setTimeout(() => nextChallenge(), 500);
+            } else {
+                addLog(`>> ERROR: ${currentChallenge.hint}`, 'error');
+            }
+        }
+
+        function nextChallenge() {
+            if (state.isGameOver) return;
+            const q = challenges[state.currentNode][state.subStep].q;
+            if (q.includes("EVENTO")) addLog(q, 'event');
+            else addLog(q);
+        }
+
+        document.getElementById('user-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                const val = e.target.value;
+                e.target.value = '';
+                if(val) {
+                    addLog(`<span class="opacity-50">> ${val}</span>`);
+                    checkAnswer(val);
+                }
+            }
+        });
+
+        // Init
+        setTimeout(() => {
+            addLog(">> SISTEMA PROYECTO C-2026 INICIADO.", 'system');
+            addLog(">> Bienvenido, Explorador. Iniciando secuencia de verificación.");
+            nextChallenge();
+        }, 500);
+
+    </script>
+</body>
+</html>
